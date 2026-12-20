@@ -441,9 +441,9 @@ body {
 /* Verificador de designações (só na visão de admin) */
 .conflict-flag {
   display: inline-block;
-  margin-left: 5px;
-  color: #d97706;
-  font-weight: 700;
-  font-size: 0.95em;
+  margin-left: 6px;
+  vertical-align: middle;
+  line-height: 0;
   cursor: help;
 }
+.conflict-flag svg { width: 18px; height: 17px; display: block; }

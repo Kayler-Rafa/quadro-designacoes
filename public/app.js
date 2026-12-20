@@ -8,7 +8,13 @@ let pickerContext = null;
 function alertaConflito(lista) {
   const flag = document.createElement('span');
   flag.className = 'conflict-flag';
-  flag.textContent = '△';
+  // Triângulo vermelho de alerta com "!" branco e filete branco interno
+  flag.innerHTML =
+    '<svg viewBox="0 0 24 22" aria-hidden="true">' +
+    '<path d="M12 1.6 22.6 20H1.4Z" fill="#ff1a1a" stroke="#ff1a1a" stroke-width="2.4" stroke-linejoin="round"/>' +
+    '<path d="M12 4.6 19.6 18H4.4Z" fill="none" stroke="#fff" stroke-width="1" stroke-linejoin="round"/>' +
+    '<path d="M12 8.4v5" stroke="#fff" stroke-width="2" stroke-linecap="round"/>' +
+    '<circle cx="12" cy="16" r="1.1" fill="#fff"/></svg>';
   flag.title = 'Já tem designação nesta data:\n' + lista.join('\n');
   return flag;
 }
