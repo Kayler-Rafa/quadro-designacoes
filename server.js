@@ -6,6 +6,7 @@ const mesQuadro = require('./public/mes-quadro');
 const rvmOnline = require('./rvm-online-parser');
 const rfs    = require('./rfs-parser');
 const grupos = require('./grupos-parser');
+const conflitos = require('./conflitos');
 
 const app = express();
 
@@ -189,6 +190,29 @@ app.put('/api/substituicoes/:date/:role', async (req, res) => {
   }
 });
 
+// GET verificador (só admin): designações que cada pessoa já tem na mesma data
+// em RVM, RFS e Leitura. { data: { funcao: ["RVM — Presidente", ...] } }
+async function carregarFontesConflito() {
+  const [rvm, rfsData, leitura] = await Promise.all([
+    rvmOnline.getAllSemanasOnline().catch(() => []),
+    rfs.getRFS().catch(() => []),
+    db.getAllLeitura().catch(() => []),
+  ]);
+  return { rvm, rfs: rfsData, leitura };
+}
+
+app.get('/api/conflitos/:year/:month', async (req, res) => {
+  try {
+    const [assignments, fontes] = await Promise.all([
+      db.getMonthAssignments(parseInt(req.params.year), parseInt(req.params.month)),
+      carregarFontesConflito(),
+    ]);
+    res.json(conflitos.conflitosDoMes(assignments, fontes));
+  } catch (e) {
+    res.status(500).json({ error: e.message });
+  }
+});
+
 // GET available people for a role on a date
 app.get('/api/available/:date/:role', async (req, res) => {
   try {
@@ -211,7 +235,15 @@ app.get('/api/available/:date/:role', async (req, res) => {
     const futureAssignments = all.filter(a => a.date > date);
     const currentAssignment = await db.getAssignment(date);
 
-    res.json(gen.getAvailablePeople(mapping.pool, mapping.role, date, history, currentAssignment, futureAssignments));
+    const lista = gen.getAvailablePeople(mapping.pool, mapping.role, date, history, currentAssignment, futureAssignments);
+
+    // Verificador: marca quem já tem designação na RVM/RFS/Leitura desta data
+    try {
+      const idx = conflitos.indexarPorData([date], await carregarFontesConflito());
+      lista.forEach(p => { p.conflitos = conflitos.conflitosDe(p.name, date, idx); });
+    } catch (_) { /* sem verificador, o seletor segue normal */ }
+
+    res.json(lista);
   } catch (e) {
     res.status(500).json({ error: e.message });
   }

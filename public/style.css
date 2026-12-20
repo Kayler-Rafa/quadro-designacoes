@@ -437,3 +437,13 @@ body {
     max-height: 85vh;
   }
 }
+
+/* Verificador de designações (só na visão de admin) */
+.conflict-flag {
+  display: inline-block;
+  margin-left: 5px;
+  color: #d97706;
+  font-weight: 700;
+  font-size: 0.95em;
+  cursor: help;
+}

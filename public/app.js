@@ -2,7 +2,16 @@ const _mesAtual = currentBoardMonth();
 let currentYear = _mesAtual.year;
 let currentMonth = _mesAtual.month;
 let assignments = [];
+let conflitos = {}; // { data: { funcao: ["RVM — Presidente", ...] } }
 let pickerContext = null;
+
+function alertaConflito(lista) {
+  const flag = document.createElement('span');
+  flag.className = 'conflict-flag';
+  flag.textContent = '△';
+  flag.title = 'Já tem designação nesta data:\n' + lista.join('\n');
+  return flag;
+}
 
 const MONTH_NAMES = [
   'Janeiro','Fevereiro','Março','Abril','Maio','Junho',
@@ -28,7 +37,22 @@ function formatDate(dateStr) {
 async function fetchAssignments() {
   const res = await fetch(`/api/assignments/${currentYear}/${currentMonth}`);
   assignments = await res.json();
+  conflitos = {};
   render();
+  fetchConflitos();
+}
+
+// Verificador (só nesta visão de admin): quem já tem designação na RVM/RFS/Leitura
+async function fetchConflitos() {
+  const ano = currentYear, mes = currentMonth;
+  try {
+    const res = await fetch(`/api/conflitos/${ano}/${mes}`);
+    if (!res.ok) return;
+    const dados = await res.json();
+    if (ano !== currentYear || mes !== currentMonth) return; // mudou de mês no meio
+    conflitos = dados;
+    render();
+  } catch (_) { /* sem verificador, a tela segue normal */ }
 }
 
 async function generateMonth(force = false) {
@@ -160,6 +184,7 @@ async function openPicker(date, role, assignmentId) {
 
     const nameSpan = document.createElement('span');
     nameSpan.textContent = p.name;
+    if (p.conflitos && p.conflitos.length) nameSpan.appendChild(alertaConflito(p.conflitos));
 
     const badge = document.createElement('span');
     badge.className = 'picker-badge';
@@ -279,6 +304,8 @@ function render() {
       const td = document.createElement('td');
       td.setAttribute('data-label', MOBILE_LABELS[role]);
       td.appendChild(nameChip(a[role], a.date, role, a.id));
+      const c = conflitos[a.date]?.[role];
+      if (c) td.appendChild(alertaConflito(c));
       tr.appendChild(td);
     }
 
