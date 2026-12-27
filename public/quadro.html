@@ -8,9 +8,6 @@
   <link rel="apple-touch-icon" href="/apple-touch-icon-interno.png">
   <link rel="stylesheet" href="style.css" />
   <link rel="stylesheet" href="quadro-styles.css" />
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Open+Sans:wght@700&display=swap" />
   <style>
     .quadro-controls {
       display: flex;
@@ -41,23 +38,12 @@
     }
     .btn-print:hover { background: #267a26; }
 
-    .limp-canvas {
-      display: block;
-      width: 100%;
-      max-width: 860px;
-      height: auto;
-      border: 1px solid #ddd;
-      border-radius: 6px;
-      background: #fff;
-    }
-    #limpezaImg { margin-top: 32px; }
-
     #quadroOutput { display: none; }
     #quadroOutput.visible { display: block; }
 
     @media print {
       .navbar, .app > .section > .section-header,
-      .quadro-controls, .btn-print, #limpezaImg { display: none !important; }
+      .quadro-controls, .btn-print { display: none !important; }
       .app { padding: 0; max-width: none; }
       #quadroOutput { display: block !important; }
     }
@@ -73,6 +59,7 @@
       <li><a href="/grupos.html" class="nav-link">Grupos</a></li>
       <li><a href="/substituicoes.html" class="nav-link">Substituições</a></li>
       <li><a href="/quadro.html" class="nav-link active">Quadro</a></li>
+      <li><a href="/limpeza.html" class="nav-link">Limpeza</a></li>
       <li><a href="/mapa.html" class="nav-link">Mapa</a></li>
     </ul>
   </nav>
@@ -91,28 +78,10 @@
 
       <div id="quadroOutput"></div>
     </section>
-
-    <!-- Imagem "Limpeza do salão" (Canva) com os grupos do dia -->
-    <section class="section" id="limpezaImg">
-      <div class="section-header">
-        <h1 class="section-title">Imagem da Limpeza do Salão</h1>
-      </div>
-
-      <div class="quadro-controls">
-        <select id="limpData" title="Preencher com a limpeza de uma data do mês"></select>
-        <select id="limpG1" aria-label="Primeiro grupo"></select>
-        <span>e</span>
-        <select id="limpG2" aria-label="Segundo grupo"></select>
-        <button class="btn-print" id="limpBaixar">⬇ Baixar imagem</button>
-      </div>
-
-      <canvas id="limpCanvas" class="limp-canvas" width="1920" height="1080"></canvas>
-    </section>
   </div>
 
 <script src="mes-quadro.js"></script>
 <script src="quadro-lib.js"></script>
-<script src="limpeza-img.js"></script>
 <script>
 /* ── Seletor de mês ── */
 (function() {
@@ -153,59 +122,6 @@ document.getElementById('btnGerar').addEventListener('click', async () => {
 });
 
 document.getElementById('btnPrint').addEventListener('click', () => window.print());
-
-/* ── Imagem da Limpeza do Salão ── */
-(function() {
-  const canvas = document.getElementById('limpCanvas');
-  const selData = document.getElementById('limpData');
-  const sel1 = document.getElementById('limpG1');
-  const sel2 = document.getElementById('limpG2');
-
-  LimpezaImg.GRUPOS.forEach(g => {
-    sel1.add(new Option(g, g));
-    sel2.add(new Option(g, g));
-  });
-  sel1.value = 'Pérola';
-  sel2.value = 'Esmeralda';
-
-  const redesenhar = () => LimpezaImg.desenhar(canvas, sel1.value, sel2.value);
-
-  // Datas do mês escolhido, com a limpeza já sorteada em Designações
-  async function carregarDatas() {
-    const [year, month] = document.getElementById('selMes').value.split('-').map(Number);
-    selData.innerHTML = '<option value="">Escolher por data…</option>';
-    try {
-      const res = await fetch(`/api/assignments/${year}/${month}`);
-      const lista = await res.json();
-      lista.filter(a => a.limpeza).forEach(a => {
-        const [, m, d] = a.date.split('-');
-        selData.add(new Option(`${d}/${m} — ${a.limpeza}`, a.limpeza));
-      });
-    } catch (_) { /* sem datas: dá para escolher os grupos à mão */ }
-  }
-
-  selData.addEventListener('change', () => {
-    if (!selData.value) return;
-    const [g1, g2] = selData.value.split(' e ');
-    if (LimpezaImg.GRUPOS.includes(g1)) sel1.value = g1;
-    sel2.value = LimpezaImg.GRUPOS.includes(g2) ? g2 : '';
-    redesenhar();
-  });
-  sel1.addEventListener('change', redesenhar);
-  sel2.addEventListener('change', redesenhar);
-  document.getElementById('selMes').addEventListener('change', carregarDatas);
-  document.getElementById('limpBaixar').addEventListener('click', async () => {
-    await redesenhar();
-    LimpezaImg.baixar(canvas, sel1.value, sel2.value);
-  });
-
-  // Um grupo só (quando a limpeza tem número ímpar de grupos) também é aceito
-  sel2.insertBefore(new Option('— nenhum —', ''), sel2.firstChild);
-  sel2.value = 'Esmeralda';
-
-  carregarDatas();
-  redesenhar();
-})();
 </script>
 </body>
 </html>

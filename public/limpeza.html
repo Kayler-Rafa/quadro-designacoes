@@ -1,0 +1,154 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Limpeza do Salão</title>
+  <link rel="icon" type="image/png" href="/favicon-interno.png">
+  <link rel="apple-touch-icon" href="/apple-touch-icon-interno.png">
+  <link rel="stylesheet" href="style.css" />
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Open+Sans:wght@700&display=swap" />
+  <style>
+    .limp-controls {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      flex-wrap: wrap;
+      margin-bottom: 24px;
+    }
+    .limp-controls select {
+      padding: 8px 14px;
+      border-radius: 6px;
+      border: 1px solid #ccc;
+      font-size: 14px;
+      font-weight: 600;
+      background: #fff;
+      cursor: pointer;
+    }
+    .btn-download {
+      background: #1a5c1a;
+      color: #fff;
+      border: none;
+      border-radius: 6px;
+      padding: 8px 20px;
+      font-size: 14px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background .15s;
+    }
+    .btn-download:hover { background: #267a26; }
+    .limp-canvas {
+      display: block;
+      width: 100%;
+      max-width: 860px;
+      height: auto;
+      border: 1px solid #ddd;
+      border-radius: 6px;
+      background: #fff;
+    }
+  </style>
+</head>
+<body>
+
+  <nav class="navbar">
+    <ul class="navbar-links">
+      <li><a href="/designacoes" class="nav-link">Designações</a></li>
+      <li><a href="/rvm.html" class="nav-link">RVM</a></li>
+      <li><a href="/rfs.html" class="nav-link">RFS</a></li>
+      <li><a href="/grupos.html" class="nav-link">Grupos</a></li>
+      <li><a href="/substituicoes.html" class="nav-link">Substituições</a></li>
+      <li><a href="/quadro.html" class="nav-link">Quadro</a></li>
+      <li><a href="/limpeza.html" class="nav-link active">Limpeza</a></li>
+      <li><a href="/mapa.html" class="nav-link">Mapa</a></li>
+    </ul>
+  </nav>
+
+  <div class="app">
+    <section class="section">
+      <div class="section-header">
+        <h1 class="section-title">Imagem da Limpeza do Salão</h1>
+      </div>
+
+      <div class="limp-controls">
+        <select id="selMes" aria-label="Mês"></select>
+        <select id="limpData" aria-label="Preencher pela data"></select>
+        <select id="limpG1" aria-label="Primeiro grupo"></select>
+        <span>e</span>
+        <select id="limpG2" aria-label="Segundo grupo"></select>
+        <button class="btn-download" id="limpBaixar">⬇ Baixar imagem</button>
+      </div>
+
+      <canvas id="limpCanvas" class="limp-canvas" width="1920" height="1080"></canvas>
+    </section>
+  </div>
+
+<script src="mes-quadro.js"></script>
+<script src="limpeza-img.js"></script>
+<script>
+const MESES_NOME = ['Janeiro','Fevereiro','Março','Abril','Maio','Junho','Julho','Agosto','Setembro','Outubro','Novembro','Dezembro'];
+
+(function() {
+  const canvas  = document.getElementById('limpCanvas');
+  const selMes  = document.getElementById('selMes');
+  const selData = document.getElementById('limpData');
+  const sel1    = document.getElementById('limpG1');
+  const sel2    = document.getElementById('limpG2');
+
+  // Mês do quadro (o atual e alguns vizinhos)
+  const atual = currentBoardMonth();
+  for (let delta = -3; delta <= 9; delta++) {
+    const d = new Date(atual.year, atual.month - 1 + delta, 1);
+    const y = d.getFullYear(), m = d.getMonth() + 1;
+    const opt = new Option(`${MESES_NOME[m - 1]} ${y}`, `${y}-${m}`);
+    if (delta === 0) opt.selected = true;
+    selMes.add(opt);
+  }
+
+  // Grupos
+  sel2.add(new Option('— nenhum —', ''));
+  LimpezaImg.GRUPOS.forEach(g => {
+    sel1.add(new Option(g, g));
+    sel2.add(new Option(g, g));
+  });
+  sel1.value = 'Pérola';
+  sel2.value = 'Esmeralda';
+
+  const redesenhar = () => LimpezaImg.desenhar(canvas, sel1.value, sel2.value);
+
+  // Datas do mês escolhido, com a limpeza já sorteada em Designações
+  async function carregarDatas() {
+    const [year, month] = selMes.value.split('-').map(Number);
+    selData.innerHTML = '<option value="">Escolher por data…</option>';
+    try {
+      const res = await fetch(`/api/assignments/${year}/${month}`);
+      const lista = await res.json();
+      lista.filter(a => a.limpeza).forEach(a => {
+        const [, m, d] = a.date.split('-');
+        selData.add(new Option(`${d}/${m} — ${a.limpeza}`, a.limpeza));
+      });
+    } catch (_) { /* sem datas: dá para escolher os grupos à mão */ }
+  }
+
+  selData.addEventListener('change', () => {
+    if (!selData.value) return;
+    const [g1, g2] = selData.value.split(' e ');
+    if (LimpezaImg.GRUPOS.includes(g1)) sel1.value = g1;
+    sel2.value = LimpezaImg.GRUPOS.includes(g2) ? g2 : '';
+    redesenhar();
+  });
+  sel1.addEventListener('change', redesenhar);
+  sel2.addEventListener('change', redesenhar);
+  selMes.addEventListener('change', carregarDatas);
+  document.getElementById('limpBaixar').addEventListener('click', async () => {
+    await redesenhar();
+    LimpezaImg.baixar(canvas, sel1.value, sel2.value);
+  });
+
+  carregarDatas();
+  redesenhar();
+})();
+</script>
+</body>
+</html>
