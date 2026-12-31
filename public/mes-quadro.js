@@ -25,6 +25,7 @@
     { from: '0000-00-00', meioSemana: 1, fimSemana: 6 }, // segunda e sábado
     { from: '2026-08-31', meioSemana: 1, fimSemana: 0 }, // fim de semana passa a domingo (1º: 06/09)
     { from: '2026-09-07', meioSemana: 4, fimSemana: 0 }, // meio de semana passa a quinta (1º: 10/09)
+    { from: '2027-01-01', meioSemana: 1, fimSemana: 6 }, // 2027: volta para segunda e sábado (1º: sáb 02/01)
   ];
 
   function monthKeyOf(year, month) {
