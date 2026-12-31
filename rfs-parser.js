@@ -83,8 +83,10 @@ async function getRFS() {
   for (let i = 1; i < lines.length; i++) {
     const r = parseCSVRow(lines[i]);
 
-    const dateStr = r[0] || '';
-    if (!/^\d{2}\/\d{2}\/\d{4}$/.test(dateStr)) continue;
+    // Aceita sufixo depois da data, ex.: "02/01/2027 sáb."
+    const dateMatch = (r[0] || '').match(/^(\d{2}\/\d{2}\/\d{4})(?:\s|$)/);
+    if (!dateMatch) continue;
+    const dateStr = dateMatch[1];
 
     const isoDate    = toISO(dateStr);
     if (!isoDate) continue;
